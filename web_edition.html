@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>太鼓之達人 - Cyber Band Live Edition</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for Japanese/Cyber Style -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Orbitron', sans-serif;
+      background-color: #030712;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    
+    /* 賽博網格背景動畫 */
+    .cyber-grid {
+      background-image: 
+        linear-gradient(rgba(57, 197, 187, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(57, 197, 187, 0.05) 1px, transparent 1px);
+      background-size: 30px 30px;
+      background-position: center;
+    }
+
+    /* 霓虹發光字體 */
+    .neon-text-cyan {
+      text-shadow: 0 0 5px #39C5BB, 0 0 15px #39C5BB;
+    }
+    .neon-text-pink {
+      text-shadow: 0 0 5px #ff4757, 0 0 15px #ff4757;
+    }
+    .neon-text-gold {
+      text-shadow: 0 0 5px #f59e0b, 0 0 20px #f59e0b, 0 0 40px #f59e0b;
+    }
+
+    /* 鼓面打擊發光 */
+    .drum-part {
+      transition: all 0.05s ease-out;
+    }
+    .drum-active-red {
+      fill: #ff4757 !important;
+      filter: drop-shadow(0 0 15px #ff4757);
+    }
+    .drum-active-blue {
+      fill: #00f2fe !important;
+      filter: drop-shadow(0 0 15px #00f2fe);
+    }
+    
+    @keyframes pulse-fast {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+    .miku-glow {
+      animation: pulse-fast 2s infinite ease-in-out;
+    }
+
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #39C5BB;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="overflow-hidden h-screen w-screen text-white flex flex-col justify-between relative cyber-grid">
+
+  <!-- 背景流光與櫻花特效 -->
+  <div class="absolute inset-0 bg-gradient-to-tr from-cyan-950/20 via-black to-pink-950/20 pointer-events-none z-0"></div>
+  <div id="sakura-container" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+  <!-- 頂部裝飾列 -->
+  <header class="w-full flex justify-between items-center p-3 z-10 bg-black/50 backdrop-blur-md border-b border-cyan-500/20">
+    <div class="flex items-center space-x-3">
+      <div class="miku-glow hidden md:flex w-9 h-9 bg-[#39C5BB]/20 border border-[#39C5BB] rounded-lg items-center justify-center text-[#39C5BB] shadow-[0_0_10px_rgba(57,197,187,0.4)]">
+        <span class="font-black text-xs">LIVE</span>
+      </div>
+      <div>
+        <h1 class="text-xl md:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#39C5BB] via-[#00f2fe] to-pink-500 neon-text-cyan">
+          太鼓<span class="text-yellow-400">之</span>達人 <span class="text-xs font-bold tracking-widest text-pink-400 block md:inline md:ml-2">MyGO!!!!! & Ave Mujica SPECIAL (20 TRACKS)</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- 頂部按鈕 -->
+    <div class="flex items-center space-x-2">
+      <button id="btn-how-to-play" class="bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 px-3 py-1 rounded-sm text-xs font-bold transition-all shadow-[0_0_8px_rgba(57,197,187,0.1)]">
+        玩法說明
+      </button>
+      <button id="btn-toggle-sound" class="bg-slate-900 hover:bg-slate-800 text-pink-300 border border-pink-500/30 px-3 py-1 rounded-sm text-xs font-bold transition-all flex items-center space-x-1">
+        <span>🎧</span><span id="sound-status">音效開</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-grow flex flex-col justify-center items-center z-10 w-full max-w-6xl mx-auto px-4 overflow-hidden">
+    
+    <!-- 1. 開始/選歌畫面 -->
+    <div id="screen-menu" class="w-full h-full flex flex-col justify-between py-4 overflow-hidden">
+      <div class="flex flex-col items-center text-center space-y-1 shrink-0">
+        <p class="text-xs font-bold tracking-widest text-cyan-400 font-mono">CHOOSE YOUR PERFORMANCE STAGE</p>
+        <h2 class="text-lg md:text-xl font-black text-white">選擇挑戰曲目 (20首人氣神曲爆載)</h2>
+      </div>
+
+      <!-- 分類標籤頁面 -->
+      <div class="flex justify-center space-x-1 md:space-x-2 my-2 shrink-0 overflow-x-auto w-full max-w-full px-2 py-1">
+        <button onclick="filterSongs('all')" id="tab-all" class="tab-btn bg-cyan-500 text-slate-950 px-3 py-1 rounded-full text-xs font-black transition-all border border-cyan-400">全部</button>
+        <button onclick="filterSongs('vocaloid')" id="tab-vocaloid" class="tab-btn bg-slate-900 text-slate-400 hover:text-white px-3 py-1 rounded-full text-xs font-bold transition-all border border-slate-800">VOCALOID</button>
+        <button onclick="filterSongs('banddream')" id="tab-banddream" class="tab-btn bg-slate-900 text-slate-400 hover:text-white px-3 py-1 rounded-full text-xs font-bold transition-all border border-slate-800">BanG Dream!</button>
+        <button onclick="filterSongs('bocchi')" id="tab-bocchi" class="tab-btn bg-slate-900 text-slate-400 hover:text-white px-3 py-1 rounded-full text-xs font-bold transition-all border border-slate-800">孤獨搖滾！</button>
+        <button onclick="filterSongs('mygo-mujica')" id="tab-mygo-mujica" class="tab-btn bg-slate-900 text-slate-400 hover:text-white px-3 py-1 rounded-full text-xs font-bold transition-all border border-slate-800">MyGO!!!!! / Ave Mujica</button>
+      </div>
+
+      <!-- 歌曲卡片滾動區 -->
+      <div class="flex-grow overflow-y-auto px-2 py-2 max-h-[55vh] md:max-h-[60vh] w-full">
+        <div id="songs-list-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-6xl mx-auto">
+          <!-- 歌曲卡片由 JS 動態生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 遊戲進行畫面 -->
+    <div id="screen-game" class="w-full flex flex-col space-y-4 hidden py-2 select-none relative">
+      
+      <!-- Full Combo 爆破慶祝蓋板 -->
+      <div id="fc-celebration" class="absolute inset-0 z-40 bg-black/60 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <h2 class="text-5xl md:text-7xl font-black text-amber-400 neon-text-gold tracking-widest scale-75 transition-transform duration-500" id="fc-text">FULL COMBO!</h2>
+        <p class="text-cyan-300 mt-2 font-bold tracking-widest">完美大成！零不可演奏！</p>
+      </div>
+
+      <!-- 頂部資訊列 -->
+      <div class="w-full bg-slate-950/95 border border-cyan-500/30 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2 shadow-[0_0_15px_rgba(57,197,187,0.15)]">
+        <div>
+          <h2 id="game-song-title" class="text-base md:text-lg font-black text-white neon-text-cyan truncate max-w-[200px] md:max-w-xs">曲目名稱</h2>
+          <span id="game-song-difficulty" class="text-[9px] font-black px-2 py-0.5 rounded">難度</span>
+        </div>
+
+        <div class="flex-grow max-w-xs md:max-w-md bg-slate-900 border border-slate-700 h-6 rounded-full relative overflow-hidden flex items-center">
+          <div id="soul-bar" class="h-full bg-gradient-to-r from-cyan-400 via-pink-500 to-red-500 transition-all duration-150" style="width: 0%"></div>
+          <span class="absolute left-3 text-[10px] font-black tracking-widest text-shadow drop-shadow-[0_1px_2px_rgba(0,0,0,1)] text-white">魂 SOUL GAUGE</span>
+          <span id="soul-percent" class="absolute right-3 text-[10px] font-mono font-black drop-shadow-[0_1px_2px_rgba(0,0,0,1)] text-white">0%</span>
+        </div>
+
+        <div class="flex items-center space-x-6">
+          <div class="text-right">
+            <span class="text-[9px] text-cyan-400 block font-mono font-bold">SCORE</span>
+            <span id="game-score" class="text-xl md:text-2xl font-mono font-black text-cyan-300">0000000</span>
+          </div>
+          <div class="text-right min-w-[70px]">
+            <span class="text-[9px] text-pink-400 block font-mono font-bold">COMBO</span>
+            <span id="game-combo" class="text-xl md:text-2xl font-mono font-black text-pink-500 animate-pulse">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 核心軌道與大鼓打擊器 -->
+      <div class="relative w-full h-28 md:h-36 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-y-4 border-cyan-500/40 flex items-center overflow-hidden rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.8)]">
+        
+        <!-- 左側互動實體大鼓 -->
+        <div class="absolute left-0 top-0 bottom-0 w-28 md:w-36 bg-slate-950 border-r-4 border-cyan-500/40 flex flex-col justify-center items-center z-20">
+          <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-24 md:h-24">
+            <circle cx="50" cy="50" r="48" fill="#0f172a" stroke="#334155" stroke-width="4"/>
+            <path id="svg-drum-rim-l" d="M 50 4 A 46 46 0 0 0 4 50 A 46 46 0 0 0 50 96 Z" fill="#00f2fe" class="drum-part opacity-20 cursor-pointer"/>
+            <path id="svg-drum-rim-r" d="M 50 4 A 46 46 0 0 1 96 50 A 46 46 0 0 1 50 96 Z" fill="#00f2fe" class="drum-part opacity-20 cursor-pointer"/>
+            <path id="svg-drum-face-l" d="M 50 14 A 36 36 0 0 0 14 50 A 36 36 0 0 0 50 86 Z" fill="#ff4757" class="drum-part opacity-20 cursor-pointer"/>
+            <path id="svg-drum-face-r" d="M 50 14 A 36 36 0 0 1 86 50 A 36 36 0 0 1 50 86 Z" fill="#ff4757" class="drum-part opacity-20 cursor-pointer"/>
+            <circle cx="50" cy="50" r="6" fill="#ffffff" opacity="0.9"/>
+          </svg>
+          <span class="text-[9px] font-black text-cyan-400/80 mt-1 font-mono tracking-widest">D F | J K</span>
+        </div>
+
+        <!-- 判定圈 -->
+        <div class="absolute left-28 md:left-36 top-0 bottom-0 w-16 md:w-20 flex justify-center items-center z-10 pointer-events-none">
+          <div class="w-12 h-12 md:w-16 md:h-16 rounded-full border-4 border-dashed border-cyan-400/80 flex items-center justify-center relative shadow-[0_0_10px_rgba(57,197,187,0.3)]">
+            <div class="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-[#39C5BB]"></div>
+            <div id="hit-feedback" class="absolute -top-7 left-1/2 -translate-x-1/2 font-black text-sm md:text-base tracking-widest scale-0 transition-transform duration-75 text-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] min-w-[70px]"></div>
+          </div>
+        </div>
+
+        <canvas id="game-canvas" class="absolute left-0 top-0 w-full h-full z-0 block"></canvas>
+      </div>
+
+      <div class="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
+        <div id="song-progress" class="bg-gradient-to-r from-cyan-400 to-pink-500 h-full w-0 transition-all duration-100"></div>
+      </div>
+    </div>
+
+    <!-- 3. 結算畫面 -->
+    <div id="screen-results" class="w-full max-w-xl bg-slate-950/95 border-2 border-cyan-500/40 rounded-2xl p-6 md:p-8 flex flex-col space-y-5 hidden relative overflow-hidden shadow-[0_0_30px_rgba(57,197,187,0.3)] z-10">
+      <div class="absolute right-[-40px] top-[-40px] text-9xl opacity-5" id="result-medal">🏆</div>
+      
+      <div class="text-center border-b border-cyan-500/20 pb-4">
+        <h2 class="text-3xl font-black text-cyan-300 tracking-wider neon-text-cyan">演奏會成果發表</h2>
+        <p id="result-song-name" class="text-sm text-pink-400 mt-1 font-bold">曲目：若能成為星座</p>
+        <!-- Full Combo 榮譽標籤 -->
+        <span id="result-fc-badge" class="hidden inline-block mt-2 bg-amber-500 text-slate-950 font-black text-xs px-3 py-1 rounded-full neon-text-gold">★ FULL COMBO ★</span>
+      </div>
+
+      <!-- 分數與評級 -->
+      <div class="grid grid-cols-2 gap-4 items-center py-2">
+        <div class="text-center md:text-left md:pl-6">
+          <span class="text-xs text-slate-400 font-bold block tracking-widest">FINAL SCORE</span>
+          <span id="result-score" class="text-3xl md:text-4xl font-mono font-black text-cyan-300">0000000</span>
+          <span id="result-max-combo" class="text-sm font-bold text-pink-400 block mt-2 font-mono">MAX COMBO: 0</span>
+        </div>
+        <div class="flex justify-center">
+          <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-gradient-to-br from-[#39C5BB] to-pink-500 p-1 shadow-lg shadow-pink-500/20 flex items-center justify-center transform rotate-12">
+            <div class="w-full h-full rounded-full bg-slate-950 flex flex-col items-center justify-center">
+              <span id="result-rank" class="text-4xl md:text-5xl font-black text-[#39C5BB] tracking-tighter">S</span>
+              <span class="text-[9px] text-pink-400 font-bold tracking-widest uppercase">Rank</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 詳細打擊統計 -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-2 font-bold text-sm">
+        <div class="flex justify-between items-center text-cyan-400">
+          <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_8px_#39C5BB]"></span>
+            <span>良 (Perfect)</span>
+          </div>
+          <span id="stat-perfect" class="font-mono text-base">0</span>
+        </div>
+        <div class="flex justify-between items-center text-pink-400">
+          <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 rounded-full bg-pink-500 shadow-[0_0_8px_#ff4757]"></span>
+            <span>可 (Good)</span>
+          </div>
+          <span id="stat-good" class="font-mono text-base">0</span>
+        </div>
+        <div class="flex justify-between items-center text-slate-500">
+          <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 rounded-full bg-slate-600"></span>
+            <span>不可 (Miss)</span>
+          </div>
+          <span id="stat-miss" class="font-mono text-base">0</span>
+        </div>
+      </div>
+
+      <!-- 控制按鈕 -->
+      <div class="flex space-x-4">
+        <button onclick="changeScreen('MENU')" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition border border-cyan-500/30 shadow-md">
+          返回曲目選單
+        </button>
+        <button id="btn-restart" class="flex-1 bg-gradient-to-r from-cyan-500 to-pink-500 hover:from-cyan-400 hover:to-pink-400 text-slate-950 font-black py-3 rounded-xl transition shadow-lg shadow-cyan-500/20">
+          再次挑戰
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部虛擬大鼓 -->
+  <footer class="w-full max-w-4xl mx-auto p-3 z-10 select-none">
+    <div id="mobile-drum-pad" class="grid grid-cols-4 gap-2 h-20 md:h-28 w-full">
+      <button id="pad-rim-l" class="bg-cyan-950/20 hover:bg-cyan-900/40 border-2 border-cyan-500/50 rounded-xl flex flex-col justify-center items-center active:scale-95 transition-transform duration-75 relative group overflow-hidden shadow-[0_0_10px_rgba(6,182,212,0.15)]">
+        <div class="absolute inset-0 bg-cyan-500/10 opacity-0 group-active:opacity-100 transition-opacity"></div>
+        <span class="text-cyan-400 text-lg md:text-xl font-black">咔 (Ka)</span>
+        <span class="text-slate-500 text-[9px] mt-1">D</span>
+      </button>
+
+      <button id="pad-face-l" class="bg-red-950/20 hover:bg-red-900/40 border-2 border-red-500/50 rounded-xl flex flex-col justify-center items-center active:scale-95 transition-transform duration-75 relative group overflow-hidden shadow-[0_0_10px_rgba(239,68,68,0.15)]">
+        <div class="absolute inset-0 bg-red-500/10 opacity-0 group-active:opacity-100 transition-opacity"></div>
+        <span class="text-red-400 text-lg md:text-xl font-black">咚 (Don)</span>
+        <span class="text-slate-500 text-[9px] mt-1">F</span>
+      </button>
+
+      <button id="pad-face-r" class="bg-red-950/20 hover:bg-red-900/40 border-2 border-red-500/50 rounded-xl flex flex-col justify-center items-center active:scale-95 transition-transform duration-75 relative group overflow-hidden shadow-[0_0_10px_rgba(239,68,68,0.15)]">
+        <div class="absolute inset-0 bg-red-500/10 opacity-0 group-active:opacity-100 transition-opacity"></div>
+        <span class="text-red-400 text-lg md:text-xl font-black">咚 (Don)</span>
+        <span class="text-slate-500 text-[9px] mt-1">J</span>
+      </button>
+
+      <button id="pad-rim-r" class="bg-cyan-950/20 hover:bg-cyan-900/40 border-2 border-cyan-500/50 rounded-xl flex flex-col justify-center items-center active:scale-95 transition-transform duration-75 relative group overflow-hidden shadow-[0_0_10px_rgba(6,182,212,0.15)]">
+        <div class="absolute inset-0 bg-cyan-500/10 opacity-0 group-active:opacity-100 transition-opacity"></div>
+        <span class="text-cyan-400 text-lg md:text-xl font-black">咔 (Ka)</span>
+        <span class="text-slate-500 text-[9px] mt-1">K</span>
+      </button>
+    </div>
+
+    <div class="text-center text-[10px] text-slate-500 font-bold mt-2 tracking-widest font-mono">
+      KEYBOARD: <span class="text-cyan-400">D</span> (LEFT KA) / <span class="text-red-400">F</span> (LEFT DON) / <span class="text-red-400">J</span> (RIGHT DON) / <span class="text-cyan-400">K</span> (RIGHT KA)
+    </div>
+  </footer>
+
+  <!-- 玩法說明 Modal -->
+  <div id="modal-how-to" class="fixed inset-0 bg-black/90 flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-[0_0_25px_rgba(57,197,187,0.4)] relative">
+      <h3 class="text-xl font-black text-cyan-300 text-center tracking-widest">⚡ 賽博太鼓玩法指南 ⚡</h3>
+      <div class="space-y-3 text-xs md:text-sm text-slate-300 leading-relaxed">
+        <p>歡迎來到挑戰手指極限的《太鼓之達人 - Vocaloid & Band Live 20首版》！</p>
+        <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800 space-y-2">
+          <div class="flex items-center space-x-2">
+            <span class="w-6 h-6 rounded-full bg-red-500 flex items-center justify-center text-xs font-bold text-white shadow-[0_0_8px_#ff4757]">咚</span>
+            <span class="font-bold text-white">紅色音符 (Don)</span>
+          </div>
+          <p class="text-[11px] pl-8 text-slate-400">敲擊鼓面。鍵盤：<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 rounded text-yellow-400">F</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 rounded text-yellow-400">J</kbd>。</p>
+          
+          <div class="flex items-center space-x-2 mt-4">
+            <span class="w-6 h-6 rounded-full bg-cyan-500 flex items-center justify-center text-xs font-bold text-white shadow-[0_0_8px_#00f2fe]">咔</span>
+            <span class="font-bold text-white">藍色音符 (Ka)</span>
+          </div>
+          <p class="text-[11px] pl-8 text-slate-400">敲擊鼓邊。鍵盤：<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 rounded text-cyan-400">D</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 rounded text-cyan-400">K</kbd>。</p>
+        </div>
+        <p class="text-[11px] text-slate-400">※ **過關規則**：魂量表在演奏結束時達到 **60% 以上** 即過關！挑戰不 Miss 達成璀璨 **FULL COMBO** 吧！</p>
+      </div>
+      <button id="btn-close-how-to" class="w-full bg-gradient-to-r from-cyan-500 to-pink-500 hover:from-cyan-400 hover:to-pink-400 text-slate-950 font-black py-2 rounded-xl transition shadow-lg shadow-cyan-500/20">
+        出發！成為太鼓達人！
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 核心 JavaScript 遊戲邏輯 ================= -->
+  <script>
+    // --- 遊戲狀態與設定 ---
+    let gameState = 'MENU';
+    let selectedSongIndex = 0;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let soulGauge = 0;
+    let perfectCount = 0;
+    let goodCount = 0;
+    let missCount = 0;
+    let isSoundMuted = false;
+    let currentFilter = 'all';
+
+    // Canvas 渲染
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    let animationFrameId = null;
+    let hitParticles = [];
+
+    // 判定基準
+    let hitZoneX = 160;
+
+    // 遊戲時鐘與音軌
+    let audioCtx = null;
+    let gameStartTime = 0;
+    let isPlayingSong = false;
+    let activeNotes = [];
+    let bGMSequencerId = null;
+
+    // 音符頻率映射表 (用於精準的 Web Audio 音色合成)
+    const FREQS = {
+      'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+      'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, 'A5': 880.00, 'B5': 987.77,
+      'C6': 1046.50, 'D6': 1174.66, 'E6': 1318.51, 'F6': 1396.91, 'G6': 1567.98, 'A6': 1760.00, 'B6': 1975.53
+    };
+
+    // --- 20 首豐富神曲資料庫 ---
+    const songs = [
+      // 1-5: VOCALOID
+      {
+        title: "深海少女 (Deep Sea Girl)",
+        category: "vocaloid",
+        difficulty: "標準 ★★☆☆☆",
+        difficultyColor: "bg-cyan-900/60 text-cyan-200 border-cyan-500",
+        bpm: 125,
+        // 手工核心節奏
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 6, type: 'R' }, { beat: 8, type: 'B' }, { beat: 10, type: 'B' },
+          { beat: 12, type: 'R' }, { beat: 14, type: 'B' }, { beat: 16, type: 'R' }, { beat: 18, type: 'R' },
+          { beat: 19, type: 'B' }, { beat: 20, type: 'R' }, { beat: 22, type: 'B' }
+        ],
+        // 真實副歌旋律
+        melody: ['G4', 'A4', 'B4', 'D5', 'C5', 'B4', 'A4', 'B4', 'C5', 'D5', 'B4', 'A4', 'G4', 'A4', 'B4', 'A4']
+      },
+      {
+        title: "Melt (メルト)",
+        category: "vocaloid",
+        difficulty: "進階 ★★★☆☆",
+        difficultyColor: "bg-pink-900/60 text-pink-200 border-pink-500",
+        bpm: 170,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 5, type: 'R' }, { beat: 6, type: 'B' }, { beat: 8, type: 'R' },
+          { beat: 9, type: 'B' }, { beat: 10, type: 'R' }, { beat: 12, type: 'B' }, { beat: 13, type: 'B' },
+          { beat: 14, type: 'R' }
+        ],
+        melody: ['C5', 'D5', 'E5', 'G5', 'F5', 'E5', 'D5', 'E5', 'D5', 'C5', 'A4', 'C5', 'D5', 'E5', 'C5']
+      },
+      {
+        title: "Roki (ロキ)",
+        category: "vocaloid",
+        difficulty: "困難 ★★★★☆",
+        difficultyColor: "bg-yellow-900/60 text-yellow-200 border-yellow-500",
+        bpm: 150,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' },
+          { beat: 6.5, type: 'B' }, { beat: 7, type: 'R' }, { beat: 8, type: 'B' }, { beat: 9, type: 'B' }
+        ],
+        melody: ['E4', 'E4', 'G4', 'A4', 'A4', 'B4', 'A4', 'G4', 'E4', 'G4', 'A4', 'B4', 'A4', 'G4', 'E4']
+      },
+      {
+        title: "千本櫻 (Senbonzakura)",
+        category: "vocaloid",
+        difficulty: "魔王 ★★★★★",
+        difficultyColor: "bg-red-900/60 text-red-200 border-red-500",
+        bpm: 154,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' },
+          { beat: 6.5, type: 'R' }, { beat: 7, type: 'B' }, { beat: 8, type: 'R' }, { beat: 8.5, type: 'B' }
+        ],
+        melody: ['F5', 'G5', 'A5', 'C6', 'D6', 'E6', 'D6', 'C6', 'A5', 'C6', 'A5', 'G5', 'F5', 'G5', 'A5']
+      },
+      {
+        title: "初音未來的消失 (Disappearance)",
+        category: "vocaloid",
+        difficulty: "究極鬼神 ★★★★★★",
+        difficultyColor: "bg-purple-950 text-purple-300 border-purple-600 animate-pulse",
+        bpm: 240,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.25, type: 'R' }, { beat: 4.5, type: 'B' }, { beat: 4.75, type: 'B' },
+          { beat: 5, type: 'R' }, { beat: 5.25, type: 'R' }, { beat: 5.5, type: 'B' }, { beat: 5.75, type: 'B' }
+        ],
+        melody: ['B5', 'B5', 'C6', 'D6', 'D6', 'E6', 'F6', 'E6', 'D6', 'C6', 'B5', 'A5', 'B5', 'C6', 'D6']
+      },
+
+      /* Bocchi the Rock! */
+      {
+        title: "若能成為星座 (Seiza ni Naretara)",
+        category: "bocchi",
+        difficulty: "進階 ★★★☆☆",
+        difficultyColor: "bg-cyan-800 text-cyan-200 border-cyan-500",
+        bpm: 125,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'B' }, { beat: 5, type: 'R' }, { beat: 6, type: 'B' },
+          { beat: 7, type: 'R' }, { beat: 8, type: 'R' }, { beat: 8.5, type: 'R' }, { beat: 9, type: 'B' }
+        ],
+        melody: ['A4', 'B4', 'C5', 'E5', 'D5', 'C5', 'B4', 'A4', 'G4', 'A4', 'B4', 'C5', 'A4', 'B4', 'C5', 'D5']
+      },
+      {
+        title: "青春情結 (Seishun Complex)",
+        category: "bocchi",
+        difficulty: "困難 ★★★★☆",
+        difficultyColor: "bg-orange-900/60 text-orange-200 border-orange-500",
+        bpm: 190,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 5, type: 'R' }, { beat: 5.5, type: 'B' }, { beat: 6, type: 'R' },
+          { beat: 7, type: 'B' }, { beat: 8, type: 'R' }, { beat: 9, type: 'R' }, { beat: 9.5, type: 'B' }
+        ],
+        melody: ['E4', 'G4', 'A4', 'C5', 'B4', 'A4', 'G4', 'A4', 'G4', 'E4', 'G4', 'A4', 'B4', 'C5', 'D5']
+      },
+      {
+        title: "吉他與孤獨與藍色星球 (Guitar Planet)",
+        category: "bocchi",
+        difficulty: "困難 ★★★★☆",
+        difficultyColor: "bg-blue-900/60 text-blue-200 border-blue-500",
+        bpm: 182,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' }
+        ],
+        melody: ['A4', 'A4', 'C5', 'D5', 'D5', 'E5', 'D5', 'C5', 'A4', 'C5', 'D5', 'E5', 'D5', 'C5', 'D5']
+      },
+      {
+        title: "那個樂隊 (Ano Band)",
+        category: "bocchi",
+        difficulty: "魔王 ★★★★★",
+        difficultyColor: "bg-red-950 text-red-300 border-red-500",
+        bpm: 195,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 5.5, type: 'B' }
+        ],
+        melody: ['D4', 'E4', 'F4', 'G4', 'A4', 'C5', 'A4', 'G4', 'F4', 'G4', 'A4', 'C5', 'D5', 'C5', 'A4']
+      },
+      {
+        title: "不會寫歌的女孩 (Karakara)",
+        category: "bocchi",
+        difficulty: "標準 ★★☆☆☆",
+        difficultyColor: "bg-emerald-900/60 text-emerald-200 border-emerald-500",
+        bpm: 130,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 6, type: 'B' }, { beat: 8, type: 'R' }, { beat: 9, type: 'R' }
+        ],
+        melody: ['F4', 'G4', 'A4', 'G4', 'F4', 'E4', 'D4', 'E4', 'F4', 'G4', 'E4', 'D4', 'C4', 'D4', 'E4']
+      },
+
+      // 11-15: BanG Dream! Classic
+      {
+        title: "BLACK SHOUT (Roselia)",
+        category: "banddream",
+        difficulty: "魔王 ★★★★★",
+        difficultyColor: "bg-purple-900/80 text-purple-200 border-purple-500",
+        bpm: 145,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' }
+        ],
+        melody: ['A4', 'C5', 'D5', 'E5', 'G5', 'F5', 'E5', 'D5', 'E5', 'D5', 'C5', 'D5', 'C5', 'A4', 'A4']
+      },
+      {
+        title: "Kizuna Music (Poppin'Party)",
+        category: "banddream",
+        difficulty: "困難 ★★★★☆",
+        difficultyColor: "bg-pink-900/80 text-pink-100 border-pink-400",
+        bpm: 174,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 5, type: 'R' }, { beat: 6, type: 'B' }, { beat: 7, type: 'R' }
+        ],
+        melody: ['D4', 'E4', 'G4', 'A4', 'C5', 'B4', 'A4', 'G4', 'A4', 'B4', 'C5', 'B4', 'A4', 'G4', 'A4']
+      },
+      {
+        title: "Fire Bird (Roselia)",
+        category: "banddream",
+        difficulty: "究極鬼神 ★★★★★★",
+        difficultyColor: "bg-indigo-950 text-indigo-200 border-indigo-500 animate-pulse",
+        bpm: 185,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.25, type: 'R' }, { beat: 4.5, type: 'B' }, { beat: 4.75, type: 'B' }
+        ],
+        melody: ['A4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'G5', 'F5', 'E5', 'D5', 'C5', 'D5', 'E5', 'A4']
+      },
+      {
+        title: "R (Roselia)",
+        category: "banddream",
+        difficulty: "進階 ★★★☆☆",
+        difficultyColor: "bg-blue-900 text-blue-200 border-blue-400",
+        bpm: 138,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' }, { beat: 7, type: 'B' }
+        ],
+        melody: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4', 'D4', 'E4']
+      },
+      {
+        title: "大聲歌唱! (LOUDER)",
+        category: "banddream",
+        difficulty: "困難 ★★★★☆",
+        difficultyColor: "bg-red-900 text-red-200 border-red-500",
+        bpm: 160,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' }
+        ],
+        melody: ['E4', 'G4', 'A4', 'B4', 'C5', 'B4', 'A4', 'G4', 'A4', 'G4', 'E4', 'G4', 'A4', 'B4', 'A4']
+      },
+
+      /* MyGO!!!!! & Ave Mujica */
+      {
+        title: "春日影 (Haruhikage - MyGO!!!!!)",
+        category: "mygo-mujica",
+        difficulty: "進階 ★★★☆☆",
+        difficultyColor: "bg-teal-900/80 text-teal-200 border-teal-500 shadow-[0_0_8px_#14b8a6]",
+        bpm: 135,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 5, type: 'R' }, { beat: 6, type: 'B' }, { beat: 8, type: 'R' },
+          { beat: 9, type: 'B' }, { beat: 10, type: 'B' }, { beat: 12, type: 'R' }, { beat: 13, type: 'R' }
+        ],
+        // 手工精編真實副歌旋律
+        melody: ['A4', 'C5', 'E5', 'D5', 'C5', 'D5', 'C5', 'A4', 'F4', 'G4', 'A4', 'C5', 'B4', 'A4', 'B4', 'A4']
+      },
+      {
+        title: "迷星叫 (Mayoiuta - MyGO!!!!!)",
+        category: "mygo-mujica",
+        difficulty: "困難 ★★★★☆",
+        difficultyColor: "bg-cyan-900/80 text-cyan-200 border-cyan-500 shadow-[0_0_8px_#06b6d4]",
+        bpm: 180,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'B' }, { beat: 5, type: 'R' }, { beat: 6, type: 'B' },
+          { beat: 7, type: 'R' }, { beat: 8, type: 'R' }, { beat: 8.5, type: 'B' }, { beat: 9, type: 'R' }
+        ],
+        melody: ['E4', 'G4', 'A4', 'B4', 'C5', 'B4', 'A4', 'B4', 'C5', 'D5', 'E5', 'D5', 'C5', 'B4', 'A4']
+      },
+      {
+        title: "碧天伴走 (Hekiten Bansou - MyGO!!!!!)",
+        category: "mygo-mujica",
+        difficulty: "魔王 ★★★★★",
+        difficultyColor: "bg-sky-950 text-sky-200 border-sky-400 shadow-[0_0_8px_#38bdf8] animate-pulse",
+        bpm: 185,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'R' },
+          { beat: 6.5, type: 'B' }, { beat: 7, type: 'R' }, { beat: 8, type: 'B' }, { beat: 8.5, type: 'B' }
+        ],
+        melody: ['A4', 'B4', 'C5', 'D5', 'E5', 'D5', 'C5', 'B4', 'A4', 'C5', 'B4', 'A4', 'G4', 'A4', 'B4']
+      },
+      {
+        title: "黒のバースデイ (Ave Mujica)",
+        category: "mygo-mujica",
+        difficulty: "魔王 ★★★★★",
+        difficultyColor: "bg-red-950 text-red-200 border-red-500 shadow-[0_0_8px_#ef4444]",
+        bpm: 165,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.5, type: 'R' }, { beat: 5, type: 'B' }, { beat: 6, type: 'B' },
+          { beat: 7, type: 'R' }, { beat: 8, type: 'B' }, { beat: 8.5, type: 'B' }, { beat: 9, type: 'R' }
+        ],
+        melody: ['A4', 'A#4', 'C#5', 'D5', 'F5', 'E5', 'D5', 'C#5', 'A4', 'A#4', 'C#5', 'E5', 'D5', 'C#5', 'A4']
+      },
+      {
+        title: "Ave Mujica (Ave Mujica)",
+        category: "mygo-mujica",
+        difficulty: "究極鬼神 ★★★★★★",
+        difficultyColor: "bg-purple-950 text-purple-200 border-purple-500 shadow-[0_0_8px_#a855f7] animate-pulse",
+        bpm: 148,
+        coreNotes: [
+          { beat: 4, type: 'R' }, { beat: 4.25, type: 'R' }, { beat: 4.5, type: 'B' }, { beat: 4.75, type: 'B' },
+          { beat: 5, type: 'R' }, { beat: 5.5, type: 'R' }, { beat: 6, type: 'B' }, { beat: 6.5, type: 'B' }
+        ],
+        // 華麗詭異的暗黑歌德 harpsichord 旋律
+        melody: ['D4', 'E4', 'F4', 'G4', 'A4', 'A#4', 'C#5', 'D5', 'C#5', 'A#4', 'A4', 'G4', 'F4', 'E4', 'D4']
+      }
+    ];
+
+    // --- 譜面擴展器：自動生成長度為 90秒～2分鐘 的真實豐富譜面 ---
+    function generateFullChart(song) {
+      const beatDuration = 60 / song.bpm;
+      const totalSeconds = 90; // 每首歌穩定遊玩 90 秒
+      const totalBeats = Math.floor(totalSeconds / beatDuration);
+      const notes = [];
+      const core = song.coreNotes;
+
+      for (let b = 4; b < totalBeats; b++) {
+        // 利用取餘數，結合核心手工譜面，生成高度擬真且隨歌曲部分起伏的譜面
+        const coreMatch = core.find(cn => cn.beat === (b % 16));
+        if (coreMatch) {
+          notes.push({ beat: b, type: coreMatch.type });
+        } else {
+          // 動態難度與節奏填充（主歌較鬆散、副歌更密集）
+          const section = Math.floor(b / 16) % 4; // 0:前奏, 1:主歌, 2:過門, 3:副歌
+          let spawnChance = 0.15; // 默認低密度
+          if (section === 1) spawnChance = 0.25;
+          if (section === 2) spawnChance = 0.35;
+          if (section === 3) spawnChance = 0.55; // 副歌爆發
+
+          // 難度加成
+          if (song.title.includes("消失") || song.title.includes("Fire Bird") || song.title.includes("Ave Mujica")) {
+            spawnChance += 0.2; // 鬼神難度更瘋狂
+          }
+
+          if (Math.random() < spawnChance) {
+            // 決定音符類型：70% 咚(R), 30% 咔(B)
+            const type = Math.random() < 0.7 ? 'R' : 'B';
+            notes.push({ beat: b, type: type });
+
+            // 機率在下半拍追加一個切分音符（連打段落）
+            if (section >= 2 && Math.random() < 0.4) {
+              notes.push({ beat: b + 0.5, type: Math.random() < 0.6 ? 'R' : 'B' });
+            }
+          }
+        }
+      }
+      
+      // 去除重複拍數的音符並排序
+    const seen = new Set();
+    const uniqueNotes = [];
+    notes.forEach(n => {
+      if (!seen.has(n.beat)) {
+        seen.add(n.beat);
+        uniqueNotes.push(n);
+      }
+    });
+    uniqueNotes.sort((a, b) => a.beat - b.beat);
+    return uniqueNotes;
+  }
+
+  // 初始化 Web Audio API Context (遵循瀏覽器互動自動播放政策)
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  // 播放「咚 (Don)」紅鼓面
+  function playDonSound() {
+    if (isSoundMuted || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 0.2);
+      
+      gain.gain.setValueAtTime(1.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+      
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    }
+
+    // 播放「咔 (Ka)」藍鼓邊
+    function playKaSound() {
+      if (isSoundMuted || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(480, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.08);
+      
+      gain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+      
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+    }
+
+    // 播放打擊回饋
+    function playHitFeedbackSound(isPerfect) {
+      if (isSoundMuted || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      if (isPerfect) {
+        osc.frequency.setValueAtTime(987.77, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+      } else {
+        osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+      }
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+    }
+
+    // 播放 Full Combo 慶典扇舞音效
+    function playFcSound() {
+      if (isSoundMuted || !audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // 昇華和音
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.12);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + i * 0.12 + 0.5);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.12);
+        osc.stop(audioCtx.currentTime + i * 0.12 + 0.5);
+      });
+    }
+
+    // --- 音樂 BGM 賽博合成器 ---
+    // 完美演繹神曲的和聲、旋律包絡，極佳聽感！
+    function startBGMusic(song) {
+      const bpm = song.bpm;
+      const beatDuration = 60 / bpm;
+      const melody = song.melody;
+      let step = 0;
+
+      // 建立延遲效果器 (Reverb/Delay Node) 以創造唯美大合奏感
+      const delay = audioCtx.createDelay(1.0);
+      const feedback = audioCtx.createGain();
+      delay.delayTime.value = beatDuration * 0.75;
+      feedback.gain.value = 0.25;
+
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(audioCtx.destination);
+
+      function playNextMelodyStep() {
+        if (!isPlayingSong) return;
+        
+        const now = audioCtx.currentTime;
+        const noteName = melody[step % melody.length];
+        const noteFreq = FREQS[noteName] || 440;
+        
+        // 1. 主旋律合成器 (Sawtooth Wave)
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(noteFreq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.exponentialRampToValueAtTime(700, now + beatDuration * 0.8);
+        
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + beatDuration * 0.95);
+        
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        gain.connect(delay); // 發送至延遲效果器
+        
+        osc.start(now);
+        osc.stop(now + beatDuration);
+
+        // 2. 節奏低音 Bass + 鼓點
+        if (step % 4 === 0) {
+          const subOsc = audioCtx.createOscillator();
+          const subGain = audioCtx.createGain();
+          subOsc.type = 'sine';
+          subOsc.frequency.setValueAtTime(noteFreq / 2, now);
+          subGain.gain.setValueAtTime(0.12, now);
+          subGain.gain.exponentialRampToValueAtTime(0.01, now + beatDuration * 2);
+          subOsc.connect(subGain);
+          subGain.connect(audioCtx.destination);
+          subOsc.start(now);
+          subOsc.stop(now + beatDuration * 2);
+        }
+
+        step++;
+        bGMSequencerId = setTimeout(playNextMelodyStep, beatDuration * 1000);
+      }
+
+      bGMSequencerId = setTimeout(playNextMelodyStep, 1200);
+    }
+
+    function stopBGMusic() {
+      if (bGMSequencerId) {
+        clearTimeout(bGMSequencerId);
+        bGMSequencerId = null;
+      }
+    }
+
+    // --- 賽博背景飄落特效 ---
+    function initSakura() {
+      const container = document.getElementById('sakura-container');
+      container.innerHTML = '';
+      const leafCount = 20;
+      const colors = ['#39C5BB', '#ff4757', '#00f2fe', '#eab308'];
+      for (let i = 0; i < leafCount; i++) {
+        const leaf = document.createElement('div');
+        leaf.className = 'cherry-blossom absolute pointer-events-none rounded-full';
+        leaf.style.left = Math.random() * 100 + 'vw';
+        leaf.style.width = Math.random() * 6 + 6 + 'px';
+        leaf.style.height = Math.random() * 4 + 4 + 'px';
+        leaf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        leaf.style.boxShadow = `0 0 6px ${leaf.style.backgroundColor}`;
+        leaf.style.animation = `fall ${Math.random() * 6 + 5}s linear infinite`;
+        leaf.style.animationDelay = Math.random() * 5 + 's';
+        container.appendChild(leaf);
+      }
+    }
+
+    // --- 選單分類過濾邏輯 ---
+    function filterSongs(category) {
+      currentFilter = category;
+      
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = "tab-btn bg-slate-900 text-slate-400 hover:text-white px-3 py-1 rounded-full text-xs font-bold transition-all border border-slate-800";
+      });
+      
+      const activeTab = document.getElementById(`tab-${category}`);
+      if (activeTab) {
+        activeTab.className = "tab-btn bg-cyan-500 text-slate-950 px-3 py-1 rounded-full text-xs font-black transition-all border border-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.4)]";
+      }
+
+      renderSongsList();
+    }
+
+    // 動態繪製歌曲選單
+    function renderSongsList() {
+      const container = document.getElementById('songs-list-container');
+      container.innerHTML = '';
+
+      songs.forEach((song, index) => {
+        if (currentFilter !== 'all' && song.category !== currentFilter) {
+          return;
+        }
+
+        let emoji = '🎵';
+        if (song.category === 'vocaloid') emoji = '🌸';
+        if (song.category === 'bocchi') emoji = '🎸';
+        if (song.category === 'banddream') emoji = '🎤';
+        if (song.category === 'mygo-mujica') emoji = '🦇';
+
+        const card = document.createElement('div');
+        card.onclick = () => selectSong(index);
+        card.className = "song-card bg-slate-950/80 hover:bg-slate-900/60 border border-slate-800 hover:border-[#39C5BB] rounded-xl p-3.5 cursor-pointer transition transform hover:-translate-y-1 flex flex-col justify-between text-left relative overflow-hidden group shadow-lg";
+        card.innerHTML = `
+          <div class="absolute right-[-8px] bottom-[-10px] text-5xl opacity-5 group-hover:opacity-15 transition">${emoji}</div>
+          <div>
+            <span class="${song.difficultyColor} text-[8px] font-black px-2 py-0.5 rounded border">
+              ${song.difficulty}
+            </span>
+            <h3 class="text-sm font-black mt-2 text-white group-hover:text-cyan-200 transition truncate" title="${song.title}">
+              ${song.title}
+            </h3>
+            <p class="text-[10px] text-slate-400 mt-1 uppercase tracking-wider font-mono">
+              Category: ${song.category === 'mygo-mujica' ? 'MyGO! & Mujica' : song.category}
+            </p>
+          </div>
+          <div class="mt-3 flex justify-between items-center border-t border-slate-900 pt-1.5 shrink-0">
+            <span class="text-[9px] font-mono text-cyan-400">BPM ${song.bpm}</span>
+            <span class="text-[10px] font-bold text-[#39C5BB] group-hover:translate-x-1 transition">挑戰 →</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // --- 畫面導向控制 ---
+    function changeScreen(screen) {
+      gameState = screen;
+      document.getElementById('screen-menu').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-results').classList.add('hidden');
+
+      if (screen === 'MENU') {
+        document.getElementById('screen-menu').classList.remove('hidden');
+        renderSongsList();
+        stopGame();
+      } else if (screen === 'PLAYING') {
+        document.getElementById('screen-game').classList.remove('hidden');
+      } else if (screen === 'RESULTS') {
+        document.getElementById('screen-results').classList.remove('hidden');
+        stopGame();
+        renderResults();
+      }
+    }
+
+    // --- 遊戲核心引擎 ---
+    function selectSong(index) {
+      initAudio();
+      selectedSongIndex = index;
+      startGame(songs[index]);
+    }
+
+    function startGame(song) {
+      changeScreen('PLAYING');
+      
+      // 重置 Full Combo 慶祝覆蓋層
+      const fcOverlay = document.getElementById('fc-celebration');
+      fcOverlay.classList.remove('opacity-100');
+      fcOverlay.classList.add('opacity-0');
+      document.getElementById('fc-text').classList.add('scale-75');
+
+      // 初始化 UI
+      document.getElementById('game-song-title').textContent = song.title;
+      const diffBadge = document.getElementById('game-song-difficulty');
+      diffBadge.textContent = song.difficulty;
+      diffBadge.className = `text-[9px] font-black px-2 py-0.5 rounded ${song.difficultyColor}`;
+
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      soulGauge = 0;
+      perfectCount = 0;
+      goodCount = 0;
+      missCount = 0;
+      hitParticles = [];
+      updateUI();
+
+      resizeCanvas();
+      
+      // 生成擴展的 90 秒完整長度譜面
+      const generatedNotes = generateFullChart(song);
+      const beatDuration = 60 / song.bpm;
+      activeNotes = generatedNotes.map(n => ({
+        time: n.beat * beatDuration + 1.2,
+        type: n.type,
+        hitState: null,
+        checked: false
+      }));
+
+      gameStartTime = audioCtx.currentTime;
+      isPlayingSong = true;
+      startBGMusic(song);
+
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function stopGame() {
+      isPlayingSong = false;
+      stopBGMusic();
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    }
+
+    function getSongDuration() {
+      if (activeNotes.length === 0) return 10;
+      return activeNotes[activeNotes.length - 1].time + 2.5;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      hitZoneX = canvas.width < 640 ? 112 : 144;
+      hitZoneX += canvas.width < 640 ? 32 : 40; 
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // 發射粒子特效
+    function spawnParticles(x, y, color) {
+      const count = 16;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 3;
+        hitParticles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: Math.random() * 5 + 4,
+          color: color,
+          alpha: 1.0,
+          decay: Math.random() * 0.04 + 0.02
+        });
+      }
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = hitParticles.length - 1; i >= 0; i--) {
+        const p = hitParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        
+        if (p.alpha <= 0) {
+          hitParticles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = p.color;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.radius, p.radius * 0.6, Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 渲染循環
+    function gameLoop() {
+      if (!isPlayingSong) return;
+
+      const currentTime = audioCtx.currentTime - gameStartTime;
+      const songDuration = getSongDuration();
+
+      // 更新進度
+      const progressPercent = Math.min((currentTime / songDuration) * 100, 100);
+      document.getElementById('song-progress').style.width = `${progressPercent}%`;
+
+      // 檢查是否結束
+      const allDone = activeNotes.every(n => n.hitState !== null || currentTime > n.time + 0.3);
+      if (allDone && currentTime > songDuration) {
+        isPlayingSong = false;
+        // 如果此時 MissCount 為 0，激發震撼的全連擊 Full Combo 慶典！
+        if (missCount === 0 && perfectCount + goodCount > 0) {
+          triggerFullComboCelebration();
+        } else {
+          setTimeout(() => {
+            changeScreen('RESULTS');
+          }, 1200);
+        }
+        stopGame();
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 繪製軌道中間線
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height / 2);
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+
+      // 速度計算
+      const currentBpm = songs[selectedSongIndex].bpm;
+      const speed = (canvas.width < 640 ? 180 : 260) * (currentBpm / 150); 
+
+      // 繪製音符與 Miss 檢查
+      activeNotes.forEach(note => {
+        if (!note.checked && note.hitState === null && currentTime > note.time + 0.15) {
+          note.hitState = 'MISS';
+          note.checked = true;
+          triggerHitFeedback('MISS');
+          missCount++;
+          combo = 0;
+          soulGauge = Math.max(0, soulGauge - 4);
+          updateUI();
+        }
+
+        if (note.hitState === null) {
+          const noteX = hitZoneX + (note.time - currentTime) * speed;
+
+          if (noteX > hitZoneX - 50 && noteX < canvas.width + 50) {
+            const size = canvas.width < 640 ? 16 : 22;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(noteX, canvas.height / 2, size, 0, Math.PI * 2);
+
+            if (note.type === 'R') {
+              ctx.fillStyle = '#ff4757';
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 4;
+              ctx.shadowBlur = 12;
+              ctx.shadowColor = '#ff4757';
+              ctx.fill();
+              ctx.stroke();
+              
+              ctx.beginPath();
+              ctx.arc(noteX, canvas.height / 2, size * 0.6, 0, Math.PI * 2);
+              ctx.fillStyle = '#ff7675';
+              ctx.fill();
+            } else {
+              ctx.fillStyle = '#00f2fe';
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 4;
+              ctx.shadowBlur = 12;
+              ctx.shadowColor = '#00f2fe';
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(noteX, canvas.height / 2, size * 0.6, 0, Math.PI * 2);
+              ctx.fillStyle = '#7de8ff';
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+      });
+
+      updateAndDrawParticles();
+      animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    // --- 擊打判定 ---
+    function registerHit(targetType) {
+      if (!isPlayingSong) return;
+
+      const currentTime = audioCtx.currentTime - gameStartTime;
+      let closestNote = null;
+      let minDiff = Infinity;
+
+      activeNotes.forEach(note => {
+        if (note.hitState === null) {
+          const diff = Math.abs(currentTime - note.time);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestNote = note;
+          }
+        }
+      });
+
+      if (closestNote && minDiff < 0.16) {
+        if (closestNote.type === targetType) {
+          closestNote.checked = true;
+          
+          let judgement = 'MISS';
+          let particleColor = '#ffffff';
+
+          if (minDiff <= 0.038) {
+            judgement = 'PERFECT';
+            perfectCount++;
+            combo++;
+            score += 1000 + combo * 15;
+            soulGauge = Math.min(100, soulGauge + 2.5);
+            particleColor = '#39C5BB';
+            playHitFeedbackSound(true);
+          } else if (minDiff <= 0.095) {
+            judgement = 'GOOD';
+            goodCount++;
+            combo++;
+            score += 500 + combo * 8;
+            soulGauge = Math.min(100, soulGauge + 1.2);
+            particleColor = '#ff4757';
+            playHitFeedbackSound(true);
+          } else {
+            judgement = 'MISS';
+            missCount++;
+            combo = 0;
+            soulGauge = Math.max(0, soulGauge - 4);
+            particleColor = '#64748b';
+            playHitFeedbackSound(false);
+          }
+
+          closestNote.hitState = judgement;
+          maxCombo = Math.max(maxCombo, combo);
+          
+          triggerHitFeedback(judgement);
+          spawnParticles(hitZoneX, canvas.height / 2, particleColor);
+          updateUI();
+        } else {
+          closestNote.checked = true;
+          closestNote.hitState = 'MISS';
+          missCount++;
+          combo = 0;
+          soulGauge = Math.max(0, soulGauge - 4);
+          triggerHitFeedback('MISS');
+          playHitFeedbackSound(false);
+          updateUI();
+        }
+      }
+    }
+
+    function updateUI() {
+      document.getElementById('game-score').textContent = String(score).padStart(7, '0');
+      document.getElementById('game-combo').textContent = combo;
+      document.getElementById('soul-bar').style.width = `${soulGauge}%`;
+      document.getElementById('soul-percent').textContent = `${Math.floor(soulGauge)}%`;
+    }
+
+    function triggerHitFeedback(judgement) {
+      const el = document.getElementById('hit-feedback');
+      el.className = "absolute -top-7 left-1/2 -translate-x-1/2 font-black text-sm md:text-base tracking-widest scale-0 transition-all duration-75 text-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] min-w-[70px]";
+      
+      if (judgement === 'PERFECT') {
+        el.textContent = '良';
+        el.classList.add('text-[#39C5BB]', 'scale-125', 'neon-text-cyan');
+      } else if (judgement === 'GOOD') {
+        el.textContent = '可';
+        el.classList.add('text-pink-400', 'scale-110', 'neon-text-pink');
+      } else {
+        el.textContent = '不可';
+        el.classList.add('text-slate-500', 'scale-100');
+      }
+
+      setTimeout(() => {
+        el.classList.remove('scale-125', 'scale-110', 'scale-100');
+        el.classList.add('scale-0');
+      }, 350);
+    }
+
+    function triggerDrumHighlight(zone) {
+      const rimL = document.getElementById('svg-drum-rim-l');
+      const rimR = document.getElementById('svg-drum-rim-r');
+      const faceL = document.getElementById('svg-drum-face-l');
+      const faceR = document.getElementById('svg-drum-face-r');
+
+      if (zone === 'rim-l') {
+        rimL.classList.add('drum-active-blue');
+        setTimeout(() => rimL.classList.remove('drum-active-blue'), 80);
+      } else if (zone === 'rim-r') {
+        rimR.classList.add('drum-active-blue');
+        setTimeout(() => rimR.classList.remove('drum-active-blue'), 80);
+      } else if (zone === 'face-l') {
+        faceL.classList.add('drum-active-red');
+        setTimeout(() => faceL.classList.remove('drum-active-red'), 80);
+      } else if (zone === 'face-r') {
+        faceR.classList.add('drum-active-red');
+        setTimeout(() => faceR.classList.remove('drum-active-red'), 80);
+      }
+    }
+
+    // --- 觸發 Full Combo 大捷慶祝動畫 ---
+    function triggerFullComboCelebration() {
+      playFcSound();
+      const fcOverlay = document.getElementById('fc-celebration');
+      const fcText = document.getElementById('fc-text');
+      
+      fcOverlay.classList.remove('opacity-0', 'pointer-events-none');
+      fcOverlay.classList.add('opacity-100');
+      
+      // 粒子爆發
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          spawnParticles(canvas.width / 2 + (Math.random() * 100 - 50), canvas.height / 2 + (Math.random() * 60 - 30), '#f59e0b');
+        }, i * 150);
+      }
+
+      setTimeout(() => {
+        fcText.classList.remove('scale-75');
+        fcText.classList.add('scale-110');
+      }, 100);
+
+      setTimeout(() => {
+        changeScreen('RESULTS');
+      }, 2500);
+    }
+
+    // --- 鍵盤與滑鼠觸控監聽 ---
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'd') {
+        playKaSound();
+        triggerDrumHighlight('rim-l');
+        registerHit('B');
+      } else if (key === 'f') {
+        playDonSound();
+        triggerDrumHighlight('face-l');
+        registerHit('R');
+      } else if (key === 'j') {
+        playDonSound();
+        triggerDrumHighlight('face-r');
+        registerHit('R');
+      } else if (key === 'k') {
+        playKaSound();
+        triggerDrumHighlight('rim-r');
+        registerHit('B');
+      }
+    });
+
+    const padRimL = document.getElementById('pad-rim-l');
+    const padFaceL = document.getElementById('pad-face-l');
+    const padFaceR = document.getElementById('pad-face-r');
+    const padRimR = document.getElementById('pad-rim-r');
+
+    padRimL.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); playKaSound(); triggerDrumHighlight('rim-l'); registerHit('B'); });
+    padFaceL.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); playDonSound(); triggerDrumHighlight('face-l'); registerHit('R'); });
+    padFaceR.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); playDonSound(); triggerDrumHighlight('face-r'); registerHit('R'); });
+    padRimR.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); playKaSound(); triggerDrumHighlight('rim-r'); registerHit('B'); });
+
+    padRimL.addEventListener('mousedown', () => { initAudio(); playKaSound(); triggerDrumHighlight('rim-l'); registerHit('B'); });
+    padFaceL.addEventListener('mousedown', () => { initAudio(); playDonSound(); triggerDrumHighlight('face-l'); registerHit('R'); });
+    padFaceR.addEventListener('mousedown', () => { initAudio(); playDonSound(); triggerDrumHighlight('face-r'); registerHit('R'); });
+    padRimR.addEventListener('mousedown', () => { initAudio(); playKaSound(); triggerDrumHighlight('rim-r'); registerHit('B'); });
+
+    // --- 結算成績 ---
+    function renderResults() {
+      const song = songs[selectedSongIndex];
+      document.getElementById('result-song-name').textContent = `曲目：${song.title}`;
+      document.getElementById('result-score').textContent = String(score).padStart(7, '0');
+      document.getElementById('result-max-combo').textContent = `MAX COMBO: ${maxCombo}`;
+      
+      document.getElementById('stat-perfect').textContent = perfectCount;
+      document.getElementById('stat-good').textContent = goodCount;
+      document.getElementById('stat-miss').textContent = missCount;
+
+      // 判定 FC 標籤
+      const fcBadge = document.getElementById('result-fc-badge');
+      const medal = document.getElementById('result-medal');
+      if (missCount === 0 && perfectCount + goodCount > 0) {
+        fcBadge.classList.remove('hidden');
+        medal.textContent = "👑";
+      } else {
+        fcBadge.classList.add('hidden');
+        medal.textContent = "🏆";
+      }
+
+      let rank = 'FAIL';
+      if (soulGauge >= 95) rank = 'SS';
+      else if (soulGauge >= 85) rank = 'S';
+      else if (soulGauge >= 70) rank = 'A';
+      else if (soulGauge >= 60) rank = 'B';
+      else if (soulGauge >= 40) rank = 'C';
+
+      const rankBadge = document.getElementById('result-rank');
+      rankBadge.textContent = rank;
+
+      document.getElementById('btn-restart').onclick = () => {
+        startGame(song);
+      };
+    }
+
+    document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+      isSoundMuted = !isSoundMuted;
+      document.getElementById('sound-status').textContent = isSoundMuted ? '音效關' : '音效開';
+    });
+
+    document.getElementById('btn-how-to-play').addEventListener('click', () => {
+      document.getElementById('modal-how-to').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-how-to').addEventListener('click', () => {
+      document.getElementById('modal-how-to').classList.add('hidden');
+    });
+
+    // --- 頁面初始啟動 ---
+    window.onload = function() {
+      initSakura();
+      renderSongsList(); // 渲染20首歌曲
+      setInterval(initSakura, 20000);
+    }
+  </script>
+</body>
+</html>
